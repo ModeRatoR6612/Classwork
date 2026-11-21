@@ -78,8 +78,8 @@ private:
 
 Planar * cloneVector (std::istream & in) {
   int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-  if (in >> x1 >> y1 << x2) {
-    return new Point(x, y);
+  if (in >> x1 >> y1 >> x2 >> y2) {
+    return new Vector(Point(x1, y1), Point(x2, y2));
   }
   return nullptr;
 }
@@ -130,7 +130,6 @@ private:
 //   }
 // }
 
-std::ostream& print_abs_sqr(std::ostream& out, Planar * pl) {
 class Circle: public Planar {
 public:
   Circle(Point center, int radius):
@@ -188,7 +187,7 @@ private:
   Circle circle_;
 };
 
-std::ostream& print_abs_sqr (std::ostream& out, Planar * pl) {
+std::ostream& print_abs_sqr(std::ostream& out, Planar * pl) {
   return pl->info(out) << ' ' << pl->abs_sqr();
 }
 
@@ -223,7 +222,7 @@ namespace fabric {
   public:
     virtual Planar * create(std::istream& in) override {
       int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-      if (in >> x1 >> y1 << x2) {
+      if (in >> x1 >> y1 >> x2 >> y2) {
         return new Vector(Point(x1, y1), Point(x2, y2));
       }
       throw std::invalid_argument("Invalid input");
