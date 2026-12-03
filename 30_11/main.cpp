@@ -59,6 +59,18 @@ namespace {
     *pts = res;
   }
 
+  void points(const IDraw ** shp, size_t size_shapes, p_t ** pts, size_t & size) {
+
+  }
+
+  void clear(IDraw ** shapes, size_t & size) {
+    for (size_t i = 0; i < size; ++i) {
+      delete shapes[i];
+    }
+    delete [] shapes;
+    size = 0;
+  }
+
   struct Pt: IDraw {
     explicit Pt(p_t p);
     p_t begin() const override;
@@ -76,10 +88,65 @@ namespace {
     private:
       p_t * points;
   };
+
+  struct frame_t {
+    p_t aa, bb;
+  };
+
+  frame_t frame(const p_t * points, size_t size) {
+    assert(size > 0 && "size should be greater than 0");
+    int minx = points[0].x, maxx = minx;
+    int miny = points[0].y, maxy = miny;
+
+    for (size_t i = 1; i < size; ++i) {
+      minx = std::min(minx, points[i].x);
+      maxx = std::max(maxx, points[i].x);
+      miny = std::min(miny, points[i].y);
+      maxy = std::max(maxy, points[i].y);
+    }
+
+    p_t aa{minx, miny};
+    p_t bb{maxx, miny};
+
+    return frame_t(aa, bb);
+  }
+
+  size_t cols(frame_t frame) {return frame.bb.x - frame.aa.x;}
+  size_t rows(frame_t frame) {return frame.bb.y - frame.aa.y;}
+
+  char * canvas(frame_t frame) {
+    return new char[cols(frame) * rows(frame)];
+  }
+
+  // Пусто - * НЕпусто - #
+
+  void draw(frame_t frame, char * chs, const p_t * points, size_t size) {
+    char * res = canvas(frame);
+    const size_t canvas_size = cols(frame) * rows(frame);
+    for (size_t i = 0; i < canvas_size; ++i) {
+      res[i] = '*';
+    }
+    for (size_t i = 0; i < size; ++i) {
+      int x = points[i].x;
+      int y = rows(frame) - points[i].y;
+      res[y * cols(frame) + x] = '#';
+    }
+    res = chs;
+  }
+
+  void out(std::ostream & out, frame_t frame, const char * chs) {
+    for (size_t i = 0; i < rows(frame); ++i) {
+      for (size_t j = 0; j < cols(frame); ++j) {
+        out << chs[i * cols(frame) + j];
+      }
+    }
+  }
 }
 
 int main() {
-  IDraw * shapes[2] = {};
+  constexpr size_t SIZE = 2;
+
+  IDraw * shapes[SIZE] = {};
   shapes[0] = new Pt(p_t{1, 2});
 
   p_t arr[4] = {{1, 1}, {2, 1}, {2, 2}, {1, 2}};
@@ -89,11 +156,9 @@ int main() {
   p_t * dots = nullptr;
 
   try {
-    points(*shapes[1], &dots, size);
+    points(*shapes, SIZE ,&dots, size);
   } catch (...) {
-    for (size_t j = 0; j < 2; ++j) {
-      delete shapes[j];
-    }
+    clear(shapes, size);
     delete[] dots;
     return 1;
   }
@@ -101,9 +166,7 @@ int main() {
   assert(size >= 1 && "bad points extraction");
   // assert((dots[0] == p_t{1, 2}) && "bad point inside");
 
-  for (size_t j = 0; j < 2; ++j) {
-    delete shapes[j];
-  }
+  clear(shapes, size);
   delete[] dots;
   return 0;
 }
